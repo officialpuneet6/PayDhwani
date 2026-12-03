@@ -1,0 +1,5 @@
+<resources>
+    <color name="tv_bg_primary">#0B1220</color>
+    <color name="tv_accent_green">#22C55E</color>
+    <color name="tv_accent_blue">#3B82F6</color>
+</resources>

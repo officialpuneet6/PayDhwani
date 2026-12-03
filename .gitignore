@@ -1,0 +1,21 @@
+# Gradle & Build
+.gradle/
+.kotlin/
+build/
+*/build/
+*.apk
+!apk/PayDhwani-phone.apk
+!apk/PayDhwani-tv.apk
+apk/PuneetSoundBox-*.apk
+apk/PayDhwani-Phone-Companion.apk
+apk/PayDhwani-AndroidTV.apk
+
+# Local config & IDE
+local.properties
+inst_user_settings.tmp
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/

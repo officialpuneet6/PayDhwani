@@ -270,6 +270,38 @@ fun TvDashboardScreen(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Sponsored Partner Strip
+                TvFocusableCard(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "POWERED BY",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TvTextSecondary
+                            )
+                            Text(
+                                text = "Jack To Jeans Garments",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TvTextPrimary
+                            )
+                        }
+                        Text(
+                            text = "Aap Ke Aapne Dukan",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = TvGreen
+                        )
+                    }
+                }
             }
 
             // Quick D-Pad Action Buttons

@@ -2,6 +2,7 @@ package com.puneet.soundbox.phone
 
 import android.app.Application
 import com.puneet.soundbox.phone.detection.SourceManager
+import com.puneet.soundbox.phone.services.ConnectionWatchdogWorker
 import com.puneet.soundbox.phone.services.PhoneConnectionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,8 @@ class PhoneApplication : Application() {
             val sourceManager = SourceManager(this@PhoneApplication)
             sourceManager.initializeDefaultSources()
         }
-        // Start persistent connection service
+        // Start persistent connection service & 15-min watchdog
         PhoneConnectionService.startService(this)
+        ConnectionWatchdogWorker.schedule(this)
     }
 }

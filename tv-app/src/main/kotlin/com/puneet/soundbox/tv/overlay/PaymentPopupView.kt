@@ -185,6 +185,62 @@ class PaymentPopupView(
         footerRow.addView(badgeView)
 
         cardContainer.addView(footerRow)
+
+        // Sponsored Ad Strip inside Popup
+        val divider = View(context).apply {
+            setBackgroundColor(Color.parseColor("#25324A"))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(1)
+            ).apply {
+                topMargin = dpToPx(12)
+                bottomMargin = dpToPx(10)
+            }
+        }
+        cardContainer.addView(divider)
+
+        val sponsorRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val sponsorTag = TextView(context).apply {
+            text = "SPONSORED"
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E293B"))
+                cornerRadius = dpToPx(4).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = dpToPx(8)
+            }
+        }
+        sponsorRow.addView(sponsorTag)
+
+        val sponsorText = TextView(context).apply {
+            text = "Powered by Jack To Jeans Garments • Aap Ke Aapne Dukan"
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        }
+        sponsorRow.addView(sponsorText)
+
+        cardContainer.addView(sponsorRow)
     }
 
     fun dismissWithAnimation() {

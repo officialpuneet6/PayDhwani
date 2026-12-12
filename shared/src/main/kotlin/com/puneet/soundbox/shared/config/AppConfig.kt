@@ -4,8 +4,8 @@ object AppConfig {
     const val APP_NAME = "PayDhwani"
     const val CREATOR = "Puneet Rajput"
     const val TAGLINE = "Every Payment. One Smart Dhwani."
-    const val VERSION_NAME = "1.1.0"
-    const val VERSION_CODE = 2
+    const val VERSION_NAME = "1.2.0"
+    const val VERSION_CODE = 3
 
     // Supabase Cloud Configuration
     const val SUPABASE_URL = "https://ikrujsppkjsctlhvhkqh.supabase.co"

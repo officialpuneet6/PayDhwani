@@ -1,5 +1,6 @@
 package com.puneet.soundbox.phone.services
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,9 +13,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationCompat
 import com.puneet.soundbox.phone.MainActivity
@@ -46,6 +49,7 @@ class PhoneConnectionService : Service() {
     private var cloudRelay: CloudRelayManager? = null
     private val supabase = SupabaseClient.getInstance()
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
@@ -63,6 +67,7 @@ class PhoneConnectionService : Service() {
         acquireWakeLock()
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification("Initializing PayDhwani link..."))
+        ConnectionWatchdogWorker.schedule(this)
 
         // Ensure NotificationListenerService stays bound across restarts/updates
         requestNotificationListenerRebind()
@@ -152,6 +157,17 @@ class PhoneConnectionService : Service() {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PayDhwani:PhoneConnectionLock").apply {
                 setReferenceCounted(false)
                 acquire(24 * 60 * 60 * 1000L)
+            }
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = wm?.createWifiLock(mode, "PayDhwani:WifiLock")?.apply {
+                setReferenceCounted(false)
+                acquire()
             }
         } catch (_: Exception) {}
     }
@@ -243,12 +259,33 @@ class PhoneConnectionService : Service() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        // Auto-revive service if user swipes app from Recents
+        try {
+            val restartIntent = Intent(applicationContext, BootReceiver::class.java).apply {
+                action = Intent.ACTION_BOOT_COMPLETED
+            }
+            val pi = PendingIntent.getBroadcast(
+                applicationContext,
+                9001,
+                restartIntent,
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val am = getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            am?.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 1000L, pi)
+        } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
         try {
             networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
         } catch (_: Exception) {}
         try {
             wakeLock?.release()
+        } catch (_: Exception) {}
+        try {
+            wifiLock?.release()
         } catch (_: Exception) {}
         client.disconnect()
         cloudRelay?.disconnect()

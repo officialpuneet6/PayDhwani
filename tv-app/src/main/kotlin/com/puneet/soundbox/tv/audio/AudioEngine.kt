@@ -27,7 +27,7 @@ class SoundManager(private val context: Context) {
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val audioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
@@ -131,35 +131,57 @@ class VoiceManager(private val context: Context) : TextToSpeech.OnInitListener {
                 tts?.setLanguage(Locale("en", "IN"))
             }
 
+            // Prefer offline Hindi voice to prevent 30-120s network synthesis stalls on TV
+            try {
+                val offlineVoice = tts?.voices?.firstOrNull { voice ->
+                    voice.locale.language == "hi" && !voice.isNetworkConnectionRequired
+                } ?: tts?.voices?.firstOrNull { voice ->
+                    voice.locale.language == "en" && !voice.isNetworkConnectionRequired
+                }
+                if (offlineVoice != null) {
+                    tts?.voice = offlineVoice
+                }
+            } catch (_: Exception) {}
+
             tts?.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
 
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
+                    if (utteranceId == "WARMUP") return
                     isSpeaking = true
                 }
 
                 override fun onDone(utteranceId: String?) {
+                    if (utteranceId == "WARMUP") return
                     finishCurrentUtterance()
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
+                    if (utteranceId == "WARMUP") return
                     finishCurrentUtterance()
                 }
 
                 override fun onError(utteranceId: String?, errorCode: Int) {
+                    if (utteranceId == "WARMUP") return
                     finishCurrentUtterance()
                 }
 
                 override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                    if (utteranceId == "WARMUP") return
                     finishCurrentUtterance()
                 }
             })
+
+            // Pre-warm TTS engine so the very first payment speaks with zero delay
+            try {
+                tts?.speak("", TextToSpeech.QUEUE_FLUSH, null, "WARMUP")
+            } catch (_: Exception) {}
 
             isInitialized = true
             processNextInQueue()
@@ -192,19 +214,23 @@ class VoiceManager(private val context: Context) : TextToSpeech.OnInitListener {
 
         isSpeaking = true
         scope.launch {
-            // Brief pause so chime is heard cleanly before Hindi voice starts
-            delay(250L)
-
-            val text = HindiSpeechSynthesizerHelper.generateAnnouncementText(
+            val baseText = HindiSpeechSynthesizerHelper.generateAnnouncementText(
                 event = nextEvent,
                 preferredLanguage = currentConfig.language
             )
 
-            if (text.isBlank()) {
+            if (baseText.isBlank()) {
                 isSpeaking = false
                 processNextInQueue()
                 return@launch
             }
+
+            val sponsorSuffix = if (currentConfig.language == "hi") {
+                " पावर्ड बाय जैक टू जीन्स गारमेंट्स, आप के अपने दुकान।"
+            } else {
+                " Powered by Jack To Jeans Garments, Aap Ke Aapne Dukan."
+            }
+            val text = "$baseText$sponsorSuffix"
 
             requestAudioFocus()
             tts?.setSpeechRate(currentConfig.speechRate)
@@ -212,6 +238,7 @@ class VoiceManager(private val context: Context) : TextToSpeech.OnInitListener {
 
             val params = Bundle().apply {
                 putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, currentConfig.volume.coerceIn(0f, 1f))
+                putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS, "false")
             }
 
             // Watchdog in case TTS engine stalls without invoking UtteranceProgressListener
@@ -241,7 +268,7 @@ class VoiceManager(private val context: Context) : TextToSpeech.OnInitListener {
                 val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
